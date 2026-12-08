@@ -1,0 +1,13 @@
+.venv/
+.venv-airflow/
+.airflow/
+__pycache__/
+.pytest_cache/
+data/
+warehouse/
+reports/
+transform/target/
+transform/logs/
+transform/dbt_packages/
+transform/.user.yml
+.DS_Store
