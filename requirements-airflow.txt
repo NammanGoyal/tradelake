@@ -1,0 +1,7 @@
+# Installed into a SEPARATE venv (.venv-airflow) with Airflow's constraints file:
+#   pip install -r requirements-airflow.txt \
+#     --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.1.3/constraints-3.13.txt
+# Airflow pins many libraries; keeping it apart from dbt avoids resolver fights. The DAG
+# calls the project venv's python and dbt, so the two environments never mix.
+apache-airflow==3.1.3
+pytest
