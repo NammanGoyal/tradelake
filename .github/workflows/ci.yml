@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: pytest + full pipeline (dbt build on DuckDB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: make setup
+      - run: make test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: reports/index.html
+
+  dag:
+    name: Airflow DAG import + airflow dags test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: make setup
+      - run: make airflow-setup
+      - run: make dag-test
