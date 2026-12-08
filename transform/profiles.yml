@@ -1,0 +1,9 @@
+tradelake:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Set by the Makefile / DAG / tests; the default works when run from transform/.
+      path: "{{ env_var('TRADELAKE_DB_PATH', '../warehouse/tradelake.duckdb') }}"
+      schema: main
+      threads: 4

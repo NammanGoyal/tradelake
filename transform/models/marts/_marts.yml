@@ -1,0 +1,97 @@
+version: 2
+
+models:
+  - name: dim_symbols
+    description: Reference list of tradable symbols (from the symbols seed).
+    columns:
+      - name: symbol
+        data_tests: [unique, not_null]
+
+  - name: fct_daily_ohlcv
+    description: One row per symbol per trading day with OHLCV, VWAP and notional.
+    data_tests:
+      - ohlc_consistent
+    columns:
+      - name: ohlcv_id
+        description: symbol|YYYY-MM-DD
+        data_tests: [unique, not_null]
+      - name: symbol
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_symbols')
+                field: symbol
+      - name: trade_date
+        data_tests: [not_null]
+      - name: volume
+        data_tests: [not_null, positive]
+      - name: vwap
+        data_tests: [not_null, positive]
+
+  - name: fct_daily_returns
+    description: Close-to-close simple and log returns. NULL on each symbol's first day.
+    columns:
+      - name: ohlcv_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_daily_ohlcv')
+                field: ohlcv_id
+      - name: log_return
+        data_tests:
+          - not_null:
+              config:
+                where: "prev_close is not null"
+
+  - name: fct_rolling_volatility
+    description: Rolling realised volatility of daily log returns.
+    columns:
+      - name: ohlcv_id
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('fct_daily_returns')
+                field: ohlcv_id
+      - name: vol_annualized
+        data_tests:
+          - positive:
+              config:
+                where: "vol_annualized is not null"
+
+  - name: fct_daily_quote_stats
+    description: Daily quote count and spread statistics per symbol.
+    columns:
+      - name: ohlcv_id
+        data_tests: [unique, not_null]
+      - name: symbol
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_symbols')
+                field: symbol
+      - name: avg_spread_bps
+        data_tests: [not_null, positive]
+
+unit_tests:
+  - name: returns_are_per_symbol_and_null_on_first_day
+    description: >
+      lag() must restart for every symbol, and the first day of a symbol has no
+      return (NULL, not 0).
+    model: fct_daily_returns
+    given:
+      - input: ref('fct_daily_ohlcv')
+        rows:
+          - {ohlcv_id: "AAA|2026-07-01", symbol: AAA, trade_date: 2026-07-01, close: 100.0}
+          - {ohlcv_id: "AAA|2026-07-02", symbol: AAA, trade_date: 2026-07-02, close: 200.0}
+          - {ohlcv_id: "AAA|2026-07-03", symbol: AAA, trade_date: 2026-07-03, close: 100.0}
+          - {ohlcv_id: "BBB|2026-07-02", symbol: BBB, trade_date: 2026-07-02, close: 50.0}
+    expect:
+      rows:
+        - {ohlcv_id: "AAA|2026-07-01", prev_close: null, simple_return: null}
+        - {ohlcv_id: "AAA|2026-07-02", prev_close: 100.0, simple_return: 1.0}
+        - {ohlcv_id: "AAA|2026-07-03", prev_close: 200.0, simple_return: -0.5}
+        - {ohlcv_id: "BBB|2026-07-02", prev_close: null, simple_return: null}

@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Files loaded as-is by tradelake.ingest. One row per line in the file.
+    tables:
+      - name: trades
+        loaded_at_field: _ingested_at
+      - name: quotes
+        loaded_at_field: _ingested_at

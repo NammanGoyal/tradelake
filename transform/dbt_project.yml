@@ -1,0 +1,27 @@
+name: tradelake
+version: "1.0.0"
+config-version: 2
+profile: tradelake
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+models:
+  tradelake:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  tradelake:
+    +schema: ref_data
+    symbols:
+      +column_types:
+        symbol: varchar
+        company_name: varchar
+        sector: varchar
